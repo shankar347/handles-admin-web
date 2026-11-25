@@ -1,0 +1,24 @@
+{
+  "none": 0,
+  "sm": 8,
+  "md": 12,
+  "lg": 16,
+  "xl": 20,
+  "xxl": 28,
+  "pill": 999,
+  "semantic": {
+    "button": 14,
+    "input": 14,
+    "card": 18,
+    "media": 16,
+    "modal": 22,
+    "avatar": 999,
+    "badge": 999,
+    "sheet": 24,
+    "logoMark": 28,
+    "likeControl": 999
+  },
+  "notes": {
+    "logoMark": "Official logo uses a rounded-square (squircle) container; mirror ~20–25% corner softness on brand tiles"
+  }
+}

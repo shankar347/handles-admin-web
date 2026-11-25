@@ -1,0 +1,33 @@
+{
+  "scale": {
+    "0": 0,
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "7": 32,
+    "8": 40,
+    "9": 48,
+    "10": 64
+  },
+  "semantic": {
+    "xxs": 4,
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "xxl": 48,
+    "section": 64
+  },
+  "layout": {
+    "screenPaddingX": 20,
+    "screenPaddingY": 24,
+    "cardPadding": 16,
+    "stackGap": 12,
+    "formGap": 16,
+    "sectionGap": 32
+  }
+}

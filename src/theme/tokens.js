@@ -1,8 +1,8 @@
-import colors from '../../../shared/design-tokens/colors.json';
-import typography from '../../../shared/design-tokens/typography.json';
-import spacing from '../../../shared/design-tokens/spacing.json';
-import radius from '../../../shared/design-tokens/radius.json';
-import shadows from '../../../shared/design-tokens/shadows.json';
+import colors from './design-tokens/colors.json';
+import typography from './design-tokens/typography.json';
+import spacing from './design-tokens/spacing.json';
+import radius from './design-tokens/radius.json';
+import shadows from './design-tokens/shadows.json';
 
 export const designTokens = {
   colors,

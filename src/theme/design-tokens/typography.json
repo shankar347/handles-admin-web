@@ -1,0 +1,51 @@
+{
+  "fontFamilies": {
+    "display": "System",
+    "body": "System",
+    "serif": "Georgia",
+    "serifAndroid": "serif",
+    "mono": "monospace"
+  },
+  "fontWeights": {
+    "regular": "400",
+    "medium": "500",
+    "semibold": "600",
+    "bold": "700"
+  },
+  "sizes": {
+    "xs": 11,
+    "sm": 13,
+    "md": 15,
+    "lg": 17,
+    "xl": 20,
+    "xxl": 26,
+    "display": 30,
+    "hero": 42,
+    "prompt": 28
+  },
+  "lineHeights": {
+    "tight": 1.15,
+    "snug": 1.3,
+    "normal": 1.45,
+    "relaxed": 1.6
+  },
+  "letterSpacing": {
+    "tight": -0.4,
+    "normal": 0,
+    "wide": 0.8,
+    "caps": 1.2
+  },
+  "roles": {
+    "hero": { "size": "hero", "weight": "bold", "lineHeight": "tight", "family": "display" },
+    "title": { "size": "display", "weight": "bold", "lineHeight": "tight", "family": "display" },
+    "heading": { "size": "xxl", "weight": "bold", "lineHeight": "snug", "family": "display" },
+    "subheading": { "size": "xl", "weight": "semibold", "lineHeight": "snug", "family": "display" },
+    "prompt": { "size": "prompt", "weight": "bold", "lineHeight": "snug", "family": "serif" },
+    "name": { "size": "xxl", "weight": "bold", "lineHeight": "tight", "family": "display" },
+    "body": { "size": "md", "weight": "regular", "lineHeight": "normal", "family": "body" },
+    "bodyStrong": { "size": "md", "weight": "medium", "lineHeight": "normal", "family": "body" },
+    "caption": { "size": "sm", "weight": "regular", "lineHeight": "normal", "family": "body" },
+    "label": { "size": "xs", "weight": "semibold", "lineHeight": "snug", "family": "body" },
+    "button": { "size": "md", "weight": "bold", "lineHeight": "tight", "family": "body" }
+  }
+}

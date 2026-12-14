@@ -6,7 +6,11 @@ const links = [
   { id: 'faces', label: 'Faces' },
   { id: 'push', label: 'Push' },
   { id: 'moderation', label: 'Moderation' },
-  { id: 'subscriptions', label: 'Subscriptions' },
+  { id: 'packages', label: 'Plans' },
+  { id: 'package-create', label: 'Create plan' },
+  { id: 'subscription-history', label: 'Plan history' },
+  { id: 'purchase-transactions', label: 'Payments' },
+  { id: 'subscriptions', label: 'Subscribers' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -22,20 +26,20 @@ const Sidebar = ({ active = 'overview', onSelect }) => (
       </div>
     </div>
     <nav className="flex flex-col gap-2">
-        {links.map((link) => (
-          <button
-            key={link.id}
-            type="button"
-            onClick={() => onSelect?.(link.id)}
-            className={`rounded-[var(--radius-button)] px-3 py-2 text-left text-sm font-medium ${
-              active === link.id
-                ? 'bg-[var(--color-primary)] text-[var(--color-textOnPrimary)]'
-                : 'text-[var(--color-textSecondary)] hover:bg-[var(--color-surfaceMuted)]'
-            }`}
-          >
-            {link.label}
-          </button>
-        ))}
+      {links.map((link) => (
+        <button
+          key={link.id}
+          type="button"
+          onClick={() => onSelect?.(link.id)}
+          className={`rounded-[var(--radius-button)] px-3 py-2 text-left text-sm font-medium ${
+            active === link.id
+              ? 'bg-[var(--color-primary)] text-[var(--color-textOnPrimary)]'
+              : 'text-[var(--color-textSecondary)] hover:bg-[var(--color-surfaceMuted)]'
+          }`}
+        >
+          {link.label}
+        </button>
+      ))}
     </nav>
   </aside>
 );

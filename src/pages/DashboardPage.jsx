@@ -7,6 +7,7 @@ import Modal from '../components/Modal';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import SubscriptionManagement from '../components/SubscriptionManagement';
 import apiClient from '../services/apiClient';
 
 const titles = {
@@ -15,7 +16,11 @@ const titles = {
   faces: 'Face verifications',
   push: 'Push notifications',
   moderation: 'Moderation',
-  subscriptions: 'Subscriptions',
+  packages: 'Plans',
+  'package-create': 'Create plan',
+  'subscription-history': 'Plan history',
+  'purchase-transactions': 'Payments',
+  subscriptions: 'Subscribers',
   settings: 'Settings',
 };
 
@@ -41,7 +46,14 @@ const DashboardPage = ({ onLogout }) => {
   const [subscriptions, setSubscriptions] = useState([]);
   const [detail, setDetail] = useState(null);
   const [freeLikeLimit, setFreeLikeLimit] = useState('10');
+  const [eliteEyebrow, setEliteEyebrow] = useState('Handles Premium');
+  const [eliteTitle, setEliteTitle] = useState('Connect with more meaningful matches');
+  const [eliteSubtitle, setEliteSubtitle] = useState(
+    'Choose Plus, Premium, or Ultra — then pick weekly, monthly, or yearly billing.',
+  );
   const [message, setMessage] = useState('');
+  const [firebaseHint, setFirebaseHint] = useState('');
+  const [firebaseReady, setFirebaseReady] = useState(null);
   const [pushTitle, setPushTitle] = useState('Handles update');
   const [pushBody, setPushBody] = useState('');
   const [pushBusy, setPushBusy] = useState(false);
@@ -53,8 +65,17 @@ const DashboardPage = ({ onLogout }) => {
       .get('/admin/summary')
       .then((response) => {
         if (!mounted) return;
-        setSummary(response.data?.data || null);
-        setFreeLikeLimit(String(response.data?.data?.settings?.freeLikeLimit ?? 10));
+        const data = response.data?.data || null;
+        setSummary(data);
+        setFreeLikeLimit(String(data?.settings?.freeLikeLimit ?? 10));
+        setEliteEyebrow(data?.settings?.eliteEyebrow || 'Handles Premium');
+        setEliteTitle(data?.settings?.eliteTitle || 'Connect with more meaningful matches');
+        setEliteSubtitle(
+          data?.settings?.eliteSubtitle ||
+            'Choose Plus, Premium, or Ultra — then pick weekly, monthly, or yearly billing.',
+        );
+        setFirebaseReady(Boolean(data?.push?.configured));
+        setFirebaseHint(data?.push?.hint || '');
       })
       .catch(() => {
         if (mounted) setSummary(null);
@@ -94,8 +115,15 @@ const DashboardPage = ({ onLogout }) => {
     try {
       const response = await apiClient.patch('/admin/settings', {
         freeLikeLimit: Number(freeLikeLimit),
+        eliteEyebrow,
+        eliteTitle,
+        eliteSubtitle,
       });
-      setFreeLikeLimit(String(response.data?.data?.settings?.freeLikeLimit ?? freeLikeLimit));
+      const saved = response.data?.data?.settings || {};
+      setFreeLikeLimit(String(saved.freeLikeLimit ?? freeLikeLimit));
+      setEliteEyebrow(saved.eliteEyebrow || eliteEyebrow);
+      setEliteTitle(saved.eliteTitle || eliteTitle);
+      setEliteSubtitle(saved.eliteSubtitle || eliteSubtitle);
       setMessage('Saved');
     } catch (error) {
       setMessage(error?.response?.data?.message || 'Could not save');
@@ -112,10 +140,11 @@ const DashboardPage = ({ onLogout }) => {
       });
       const data = response.data?.data || {};
       setPushResult(
-        `Sent to ${data.sent ?? 0} device(s)` +
-          (data.failed ? `, ${data.failed} failed` : '') +
-          (data.dryRun ? ' (Firebase dry-run — check service account)' : '') +
-          `. ${data.usersTargeted ?? 0} members targeted.`,
+        data.dryRun
+          ? `Not sent. Firebase is not configured on the live API. ${data.hint || firebaseHint || 'Add FIREBASE_SERVICE_ACCOUNT_JSON and restart.'} ${data.usersTargeted ?? 0} members would have been targeted.`
+          : `Sent to ${data.sent ?? 0} device(s)` +
+              (data.failed ? `, ${data.failed} failed` : '') +
+              `. ${data.usersTargeted ?? 0} members targeted.`,
       );
       setPushBody('');
     } catch (error) {
@@ -339,6 +368,12 @@ const DashboardPage = ({ onLogout }) => {
                 Send one Firebase push to every member who has registered a device. Also creates an
                 in-app notification.
               </p>
+              {firebaseReady === false ? (
+                <p className="mb-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surfaceMuted)] px-3 py-2 text-sm text-[var(--color-textPrimary)]">
+                  {firebaseHint ||
+                    'Push cannot send until the live API has a Firebase Admin service account. Add FIREBASE_SERVICE_ACCOUNT_JSON (the full JSON from Firebase Console → Project settings → Service accounts) and restart the server.'}
+                </p>
+              ) : null}
               <Input
                 id="pushTitle"
                 label="Title"
@@ -379,6 +414,15 @@ const DashboardPage = ({ onLogout }) => {
             </div>
           ) : null}
 
+          {section === 'packages' ? <SubscriptionManagement mode="packages" /> : null}
+          {section === 'package-create' ? <SubscriptionManagement mode="create" /> : null}
+          {section === 'subscription-history' ? (
+            <SubscriptionManagement mode="history" />
+          ) : null}
+          {section === 'purchase-transactions' ? (
+            <SubscriptionManagement mode="transactions" />
+          ) : null}
+
           {section === 'subscriptions' ? (
             <>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -409,7 +453,7 @@ const DashboardPage = ({ onLogout }) => {
           ) : null}
 
           {section === 'settings' ? (
-            <div className="max-w-sm">
+            <div className="flex max-w-xl flex-col gap-4">
               <Input
                 id="freeLikeLimit"
                 label="Free likes for new verified members"
@@ -417,13 +461,36 @@ const DashboardPage = ({ onLogout }) => {
                 value={freeLikeLimit}
                 onChange={(event) => setFreeLikeLimit(event.target.value)}
               />
-              <div className="mt-4">
+              <Input
+                id="eliteEyebrow"
+                label="Elite page eyebrow"
+                value={eliteEyebrow}
+                onChange={(event) => setEliteEyebrow(event.target.value)}
+              />
+              <Input
+                id="eliteTitle"
+                label="Elite page title"
+                value={eliteTitle}
+                onChange={(event) => setEliteTitle(event.target.value)}
+              />
+              <label className="flex flex-col gap-2 text-sm">
+                <span className="font-medium text-[var(--color-textSecondary)]">
+                  Elite page subtitle
+                </span>
+                <textarea
+                  rows={3}
+                  className="rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2"
+                  value={eliteSubtitle}
+                  onChange={(event) => setEliteSubtitle(event.target.value)}
+                />
+              </label>
+              <div>
                 <Button type="button" onClick={saveLimit}>
                   Save
                 </Button>
               </div>
               {message ? (
-                <p className="mt-3 text-sm text-[var(--color-textSecondary)]">{message}</p>
+                <p className="text-sm text-[var(--color-textSecondary)]">{message}</p>
               ) : null}
             </div>
           ) : null}

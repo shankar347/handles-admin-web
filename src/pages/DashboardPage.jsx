@@ -45,7 +45,11 @@ const DashboardPage = ({ onLogout }) => {
   const [users, setUsers] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
   const [detail, setDetail] = useState(null);
-  const [freeLikeLimit, setFreeLikeLimit] = useState('10');
+  const [freeLikeLimit, setFreeLikeLimit] = useState('5');
+  const [freeLikeLimitWoman, setFreeLikeLimitWoman] = useState('5');
+  const [freeLikeLimitMan, setFreeLikeLimitMan] = useState('5');
+  const [freeLikeReset, setFreeLikeReset] = useState('never');
+  const [freeLikeResetDays, setFreeLikeResetDays] = useState('5');
   const [eliteEyebrow, setEliteEyebrow] = useState('Handles Premium');
   const [eliteTitle, setEliteTitle] = useState('Connect with more meaningful matches');
   const [eliteSubtitle, setEliteSubtitle] = useState(
@@ -67,7 +71,11 @@ const DashboardPage = ({ onLogout }) => {
         if (!mounted) return;
         const data = response.data?.data || null;
         setSummary(data);
-        setFreeLikeLimit(String(data?.settings?.freeLikeLimit ?? 10));
+        setFreeLikeLimit(String(data?.settings?.freeLikeLimit ?? 5));
+        setFreeLikeLimitWoman(String(data?.settings?.freeLikeLimitWoman ?? 5));
+        setFreeLikeLimitMan(String(data?.settings?.freeLikeLimitMan ?? 5));
+        setFreeLikeReset(data?.settings?.freeLikeReset || 'never');
+        setFreeLikeResetDays(String(data?.settings?.freeLikeResetDays ?? 5));
         setEliteEyebrow(data?.settings?.eliteEyebrow || 'Handles Premium');
         setEliteTitle(data?.settings?.eliteTitle || 'Connect with more meaningful matches');
         setEliteSubtitle(
@@ -115,12 +123,20 @@ const DashboardPage = ({ onLogout }) => {
     try {
       const response = await apiClient.patch('/admin/settings', {
         freeLikeLimit: Number(freeLikeLimit),
+        freeLikeLimitWoman: Number(freeLikeLimitWoman),
+        freeLikeLimitMan: Number(freeLikeLimitMan),
+        freeLikeReset,
+        freeLikeResetDays: Number(freeLikeResetDays),
         eliteEyebrow,
         eliteTitle,
         eliteSubtitle,
       });
       const saved = response.data?.data?.settings || {};
       setFreeLikeLimit(String(saved.freeLikeLimit ?? freeLikeLimit));
+      setFreeLikeLimitWoman(String(saved.freeLikeLimitWoman ?? freeLikeLimitWoman));
+      setFreeLikeLimitMan(String(saved.freeLikeLimitMan ?? freeLikeLimitMan));
+      setFreeLikeReset(saved.freeLikeReset || freeLikeReset);
+      setFreeLikeResetDays(String(saved.freeLikeResetDays ?? freeLikeResetDays));
       setEliteEyebrow(saved.eliteEyebrow || eliteEyebrow);
       setEliteTitle(saved.eliteTitle || eliteTitle);
       setEliteSubtitle(saved.eliteSubtitle || eliteSubtitle);
@@ -454,13 +470,65 @@ const DashboardPage = ({ onLogout }) => {
 
           {section === 'settings' ? (
             <div className="flex max-w-xl flex-col gap-4">
+              <p className="text-sm text-[var(--color-textSecondary)]">
+                Free likes by gender, and how often the allowance resets. Paid plans still get unlimited likes.
+              </p>
+              <Input
+                id="freeLikeLimitWoman"
+                label="Free likes for women"
+                type="number"
+                min="1"
+                max="1000"
+                value={freeLikeLimitWoman}
+                onChange={(event) => setFreeLikeLimitWoman(event.target.value)}
+              />
+              <Input
+                id="freeLikeLimitMan"
+                label="Free likes for men"
+                type="number"
+                min="1"
+                max="1000"
+                value={freeLikeLimitMan}
+                onChange={(event) => setFreeLikeLimitMan(event.target.value)}
+              />
               <Input
                 id="freeLikeLimit"
-                label="Free likes for new verified members"
+                label="Free likes for other / non-binary"
                 type="number"
+                min="1"
+                max="1000"
                 value={freeLikeLimit}
                 onChange={(event) => setFreeLikeLimit(event.target.value)}
               />
+              <label className="flex flex-col gap-2 text-sm" htmlFor="freeLikeReset">
+                <span className="font-medium text-[var(--color-textSecondary)]">
+                  Reset free likes
+                </span>
+                <select
+                  id="freeLikeReset"
+                  className="min-h-11 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[var(--color-textPrimary)] outline-none"
+                  value={freeLikeReset}
+                  onChange={(event) => setFreeLikeReset(event.target.value)}
+                >
+                  <option value="never">Never (lifetime total)</option>
+                  <option value="daily">Every day</option>
+                  <option value="every_5_days">Every 5 days</option>
+                  <option value="weekly">Every week</option>
+                  <option value="monthly">Every month</option>
+                  <option value="custom">Custom number of days</option>
+                </select>
+              </label>
+              {freeLikeReset === 'custom' ? (
+                <Input
+                  id="freeLikeResetDays"
+                  label="Reset every (days)"
+                  type="number"
+                  min="1"
+                  max="365"
+                  value={freeLikeResetDays}
+                  onChange={(event) => setFreeLikeResetDays(event.target.value)}
+                />
+              ) : null}
               <Input
                 id="eliteEyebrow"
                 label="Elite page eyebrow"

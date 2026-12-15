@@ -293,7 +293,17 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
             <p className="text-sm font-medium">
               {(pkg.durations || [])
                 .filter((d) => d.active !== false)
-                .map((d) => `${formatInr(d.price)}/${d.duration}`)
+                .map((d) => {
+                  const likes =
+                    d.likeLimit == null || Number(d.likeLimit) < 0
+                      ? '∞ likes'
+                      : `${d.likeLimit} likes`;
+                  const greets =
+                    d.greetingLimit == null || Number(d.greetingLimit) < 0
+                      ? '∞ greetings'
+                      : `${d.greetingLimit} greetings`;
+                  return `${formatInr(d.price)}/${d.duration} · ${likes} · ${greets}`;
+                })
                 .join(' · ') || 'No prices'}
             </p>
             <ul className="list-disc pl-4 text-sm text-[var(--color-textPrimary)]">

@@ -20,6 +20,8 @@ const emptyDuration = (kind, slug, duration = 'month') => {
       discountPercent: 0,
       periodLabel: 'one-time',
       active: true,
+      likeLimit: -1,
+      greetingLimit: -1,
     };
   }
   const days = duration === 'week' ? 7 : duration === 'year' ? 365 : 30;
@@ -32,8 +34,12 @@ const emptyDuration = (kind, slug, duration = 'month') => {
     discountPercent: 0,
     periodLabel: duration === 'week' ? 'per week' : duration === 'year' ? 'per year' : 'per month',
     active: true,
+    likeLimit: -1,
+    greetingLimit: -1,
   };
 };
+
+const isUnlimitedQuota = (value) => value == null || Number(value) < 0;
 
 const membershipDurations = (slug) => [
   emptyDuration('subscription', slug, 'week'),
@@ -534,6 +540,52 @@ const PackageEditor = ({ initial, onSubmit, onCancel, busy }) => {
                   </Button>
                 ) : null}
               </div>
+              {kind !== 'boost' ? (
+                <div className="md:col-span-6 grid gap-2 md:grid-cols-4">
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={isUnlimitedQuota(row.likeLimit)}
+                      onChange={(e) =>
+                        updateDuration(index, { likeLimit: e.target.checked ? -1 : 50 })
+                      }
+                    />
+                    Unlimited likes
+                  </label>
+                  <Input
+                    id={`likes-${index}`}
+                    label="Likes this period"
+                    type="number"
+                    min={0}
+                    disabled={isUnlimitedQuota(row.likeLimit)}
+                    value={isUnlimitedQuota(row.likeLimit) ? '' : row.likeLimit}
+                    onChange={(e) => updateDuration(index, { likeLimit: e.target.value })}
+                  />
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={isUnlimitedQuota(row.greetingLimit)}
+                      onChange={(e) =>
+                        updateDuration(index, { greetingLimit: e.target.checked ? -1 : 10 })
+                      }
+                    />
+                    Unlimited greetings
+                  </label>
+                  <Input
+                    id={`greets-${index}`}
+                    label="Greetings this period"
+                    type="number"
+                    min={0}
+                    disabled={isUnlimitedQuota(row.greetingLimit)}
+                    value={isUnlimitedQuota(row.greetingLimit) ? '' : row.greetingLimit}
+                    onChange={(e) => updateDuration(index, { greetingLimit: e.target.value })}
+                  />
+                  <p className="md:col-span-4 text-xs text-[var(--color-textSecondary)]">
+                    Counts reset when this duration starts. 0 greetings means this SKU cannot send
+                    greetings.
+                  </p>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

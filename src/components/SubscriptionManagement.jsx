@@ -7,6 +7,7 @@ import Modal from './Modal';
 import PackageEditor from './PackageEditor';
 import StatCard from './StatCard';
 import Table from './Table';
+import Pagination from './Pagination';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—');
 const formatInr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
@@ -29,6 +30,15 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
   const [editorOpen, setEditorOpen] = useState(mode === 'create');
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [pkgPage, setPkgPage] = useState(1);
+  const [pkgLimit, setPkgLimit] = useState(10);
+  const [pkgPaging, setPkgPaging] = useState(null);
+  const [histPage, setHistPage] = useState(1);
+  const [histLimit, setHistLimit] = useState(20);
+  const [histPaging, setHistPaging] = useState(null);
+  const [payPage, setPayPage] = useState(1);
+  const [payLimit, setPayLimit] = useState(20);
+  const [payPaging, setPayPaging] = useState(null);
 
   const showToast = (message) => {
     setToast(message);
@@ -41,21 +51,30 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
         q: query || undefined,
         status: statusFilter || undefined,
         kind: kindFilter || undefined,
+        page: pkgPage,
+        limit: pkgLimit,
       },
     });
     setPackages(response.data?.data?.packages || []);
     setStats(response.data?.data?.stats || null);
-  }, [kindFilter, query, statusFilter]);
+    setPkgPaging(response.data?.pagination || null);
+  }, [kindFilter, pkgLimit, pkgPage, query, statusFilter]);
 
   const loadSubscriptions = useCallback(async () => {
-    const response = await apiClient.get('/admin/subscriptions');
+    const response = await apiClient.get('/admin/subscriptions', {
+      params: { page: histPage, limit: histLimit },
+    });
     setSubscriptions(response.data?.data?.subscriptions || []);
-  }, []);
+    setHistPaging(response.data?.pagination || null);
+  }, [histLimit, histPage]);
 
   const loadPayments = useCallback(async () => {
-    const response = await apiClient.get('/admin/payments');
+    const response = await apiClient.get('/admin/payments', {
+      params: { page: payPage, limit: payLimit },
+    });
     setPayments(response.data?.data?.payments || []);
-  }, []);
+    setPayPaging(response.data?.pagination || null);
+  }, [payLimit, payPage]);
 
   useEffect(() => {
     let mounted = true;
@@ -154,6 +173,12 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
             startsAt: formatDate(row.startsAt),
             expiresAt: formatDate(row.expiresAt),
           }))}
+          pagination={histPaging}
+          onPageChange={setHistPage}
+          onLimitChange={(n) => {
+            setHistLimit(n);
+            setHistPage(1);
+          }}
         />
       </div>
     );
@@ -182,6 +207,12 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
             status: <Badge tone={statusTone(row.status)}>{row.status}</Badge>,
             createdAt: formatDate(row.createdAt),
           }))}
+          pagination={payPaging}
+          onPageChange={setPayPage}
+          onLimitChange={(n) => {
+            setPayLimit(n);
+            setPayPage(1);
+          }}
         />
       </div>
     );
@@ -232,7 +263,10 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
             id="pkg-search"
             label="Search packages"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPkgPage(1);
+            }}
             placeholder="Name, slug, badge…"
           />
         </div>
@@ -241,7 +275,10 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
           <select
             className="min-h-11 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPkgPage(1);
+            }}
           >
             <option value="">All</option>
             <option value="active">Active</option>
@@ -254,7 +291,10 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
           <select
             className="min-h-11 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3"
             value={kindFilter}
-            onChange={(e) => setKindFilter(e.target.value)}
+            onChange={(e) => {
+              setKindFilter(e.target.value);
+              setPkgPage(1);
+            }}
           >
             <option value="">All</option>
             <option value="subscription">Membership</option>
@@ -328,6 +368,21 @@ const SubscriptionManagement = ({ mode = 'packages' }) => {
           </div>
         ))}
       </div>
+      {pkgPaging ? (
+        <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)]">
+          <Pagination
+            page={pkgPaging.page}
+            pages={pkgPaging.pages}
+            total={pkgPaging.total}
+            limit={pkgPaging.limit}
+            onPageChange={setPkgPage}
+            onLimitChange={(n) => {
+              setPkgLimit(n);
+              setPkgPage(1);
+            }}
+          />
+        </div>
+      ) : null}
 
       <Modal
         open={editorOpen}

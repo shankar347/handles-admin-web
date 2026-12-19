@@ -3,8 +3,10 @@ import logo from '../assets/branding/logo.jpg';
 const links = [
   { id: 'overview', label: 'Overview' },
   { id: 'users', label: 'Users' },
+  { id: 'onboard', label: 'Onboard member' },
+  { id: 'deleted-accounts', label: 'Deleted accounts' },
   { id: 'faces', label: 'Faces' },
-  { id: 'push', label: 'Push' },
+  { id: 'push', label: 'Notifications' },
   { id: 'moderation', label: 'Moderation' },
   { id: 'packages', label: 'Plans' },
   { id: 'package-create', label: 'Create plan' },

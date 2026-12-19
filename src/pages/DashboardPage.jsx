@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import StatCard from '../components/StatCard';
@@ -8,13 +8,18 @@ import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import SubscriptionManagement from '../components/SubscriptionManagement';
+import OnboardMember, { GrantPackageForm } from '../components/OnboardMember';
+import Pagination from '../components/Pagination';
+import AdminNotifications from '../components/AdminNotifications';
 import apiClient from '../services/apiClient';
 
 const titles = {
   overview: 'Overview',
   users: 'Users',
+  onboard: 'Onboard member',
+  'deleted-accounts': 'Deleted accounts',
   faces: 'Face verifications',
-  push: 'Push notifications',
+  push: 'Notifications',
   moderation: 'Moderation',
   packages: 'Plans',
   'package-create': 'Create plan',
@@ -43,7 +48,21 @@ const DashboardPage = ({ onLogout }) => {
   const [section, setSection] = useState('overview');
   const [summary, setSummary] = useState(null);
   const [users, setUsers] = useState([]);
+  const [deletedAccounts, setDeletedAccounts] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
+  const [userQuery, setUserQuery] = useState('');
+  const [userPage, setUserPage] = useState(1);
+  const [userLimit, setUserLimit] = useState(20);
+  const [userPaging, setUserPaging] = useState(null);
+  const [facePage, setFacePage] = useState(1);
+  const [faceLimit, setFaceLimit] = useState(20);
+  const [facePaging, setFacePaging] = useState(null);
+  const [deletedPage, setDeletedPage] = useState(1);
+  const [deletedLimit, setDeletedLimit] = useState(20);
+  const [deletedPaging, setDeletedPaging] = useState(null);
+  const [subPage, setSubPage] = useState(1);
+  const [subLimit, setSubLimit] = useState(20);
+  const [subPaging, setSubPaging] = useState(null);
   const [detail, setDetail] = useState(null);
   const [freeLikeLimit, setFreeLikeLimit] = useState('5');
   const [freeLikeLimitWoman, setFreeLikeLimitWoman] = useState('5');
@@ -58,10 +77,6 @@ const DashboardPage = ({ onLogout }) => {
   const [message, setMessage] = useState('');
   const [firebaseHint, setFirebaseHint] = useState('');
   const [firebaseReady, setFirebaseReady] = useState(null);
-  const [pushTitle, setPushTitle] = useState('Handles update');
-  const [pushBody, setPushBody] = useState('');
-  const [pushBusy, setPushBusy] = useState(false);
-  const [pushResult, setPushResult] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -95,23 +110,47 @@ const DashboardPage = ({ onLogout }) => {
 
   useEffect(() => {
     if (section !== 'users' && section !== 'faces' && section !== 'overview') return;
+    const isFaces = section === 'faces';
+    const isOverview = section === 'overview';
     apiClient
-      .get('/admin/users')
+      .get('/admin/users', {
+        params: {
+          page: isOverview ? 1 : isFaces ? facePage : userPage,
+          limit: isOverview ? 12 : isFaces ? faceLimit : userLimit,
+          q: !isOverview && !isFaces && userQuery.trim() ? userQuery.trim() : undefined,
+          hasFace: isFaces ? '1' : undefined,
+        },
+      })
       .then((response) => {
         setUsers(response.data?.data?.users || []);
+        const paging = response.data?.pagination || null;
+        if (isFaces) setFacePaging(paging);
+        else if (!isOverview) setUserPaging(paging);
       })
       .catch(() => setUsers([]));
-  }, [section]);
+  }, [section, userPage, userLimit, userQuery, facePage, faceLimit]);
+
+  useEffect(() => {
+    if (section !== 'deleted-accounts') return;
+    apiClient
+      .get('/admin/deleted-accounts', { params: { page: deletedPage, limit: deletedLimit } })
+      .then((response) => {
+        setDeletedAccounts(response.data?.data?.accounts || []);
+        setDeletedPaging(response.data?.pagination || null);
+      })
+      .catch(() => setDeletedAccounts([]));
+  }, [section, deletedPage, deletedLimit]);
 
   useEffect(() => {
     if (section !== 'subscriptions') return;
     apiClient
-      .get('/admin/subscriptions')
+      .get('/admin/subscriptions', { params: { page: subPage, limit: subLimit } })
       .then((response) => {
         setSubscriptions(response.data?.data?.subscriptions || []);
+        setSubPaging(response.data?.pagination || null);
       })
       .catch(() => setSubscriptions([]));
-  }, [section]);
+  }, [section, subPage, subLimit]);
 
   const openUser = async (id) => {
     const response = await apiClient.get(`/admin/users/${id}`);
@@ -146,35 +185,8 @@ const DashboardPage = ({ onLogout }) => {
     }
   };
 
-  const sendBroadcast = async () => {
-    setPushResult('');
-    setPushBusy(true);
-    try {
-      const response = await apiClient.post('/admin/push/broadcast', {
-        title: pushTitle,
-        body: pushBody,
-      });
-      const data = response.data?.data || {};
-      setPushResult(
-        data.dryRun
-          ? `Not sent. Firebase is not configured on the live API. ${data.hint || firebaseHint || 'Add FIREBASE_SERVICE_ACCOUNT_JSON and restart.'} ${data.usersTargeted ?? 0} members would have been targeted.`
-          : `Sent to ${data.sent ?? 0} device(s)` +
-              (data.failed ? `, ${data.failed} failed` : '') +
-              `. ${data.usersTargeted ?? 0} members targeted.`,
-      );
-      setPushBody('');
-    } catch (error) {
-      setPushResult(error?.response?.data?.message || 'Broadcast failed');
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const newestUsers = useMemo(() => users.slice(0, 12), [users]);
-  const faceUsers = useMemo(
-    () => users.filter((user) => user.facePhotoUrl || user.faceVerified || user.photos?.length),
-    [users],
-  );
+  const newestUsers = users;
+  const faceUsers = users;
 
   const onboarding = summary?.onboarding || {};
   const face = summary?.face || {};
@@ -296,7 +308,34 @@ const DashboardPage = ({ onLogout }) => {
             </div>
           ) : null}
 
+          {section === 'onboard' ? (
+            <OnboardMember
+              onCreated={() => {
+                setSection('users');
+                setUserPage(1);
+              }}
+            />
+          ) : null}
+
           {section === 'users' ? (
+            <>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[220px] flex-1">
+                  <Input
+                    id="user-search"
+                    label="Search members"
+                    value={userQuery}
+                    onChange={(event) => {
+                      setUserQuery(event.target.value);
+                      setUserPage(1);
+                    }}
+                    placeholder="Name, email, or phone"
+                  />
+                </div>
+                <Button type="button" onClick={() => setSection('onboard')}>
+                  Onboard member
+                </Button>
+              </div>
             <Table
               columns={[
                 { key: 'face', label: 'Face' },
@@ -327,10 +366,50 @@ const DashboardPage = ({ onLogout }) => {
                 onboarding: user.onboardingComplete ? 'Complete' : 'In progress',
                 status: user.status,
               }))}
+              pagination={userPaging}
+              onPageChange={setUserPage}
+              onLimitChange={(n) => {
+                setUserLimit(n);
+                setUserPage(1);
+              }}
+            />
+            </>
+          ) : null}
+
+          {section === 'deleted-accounts' ? (
+            <Table
+              columns={[
+                { key: 'name', label: 'Name' },
+                { key: 'email', label: 'Email' },
+                { key: 'phone', label: 'Phone' },
+                { key: 'reason', label: 'Reason' },
+                { key: 'note', label: 'Details' },
+                { key: 'deletedAt', label: 'Deleted' },
+              ]}
+              rows={deletedAccounts.map((row) => ({
+                id: row.id,
+                name: (
+                  <button type="button" className="underline" onClick={() => openUser(row.id)}>
+                    {row.name || '—'}
+                  </button>
+                ),
+                email: row.email || '—',
+                phone: row.phone || '—',
+                reason: row.reasonLabel || row.reason || '—',
+                note: row.note || '—',
+                deletedAt: formatDate(row.deletedAt),
+              }))}
+              pagination={deletedPaging}
+              onPageChange={setDeletedPage}
+              onLimitChange={(n) => {
+                setDeletedLimit(n);
+                setDeletedPage(1);
+              }}
             />
           ) : null}
 
           {section === 'faces' ? (
+            <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {faceUsers.map((user) => (
                 <button
@@ -376,58 +455,26 @@ const DashboardPage = ({ onLogout }) => {
                 </p>
               ) : null}
             </div>
+            {facePaging ? (
+              <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)]">
+                <Pagination
+                  page={facePaging.page}
+                  pages={facePaging.pages}
+                  total={facePaging.total}
+                  limit={facePaging.limit}
+                  onPageChange={setFacePage}
+                  onLimitChange={(n) => {
+                    setFaceLimit(n);
+                    setFacePage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+            </div>
           ) : null}
 
           {section === 'push' ? (
-            <div className="max-w-xl rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-              <p className="mb-4 text-sm text-[var(--color-textSecondary)]">
-                Send one Firebase push to every member who has registered a device. Also creates an
-                in-app notification.
-              </p>
-              {firebaseReady === false ? (
-                <p className="mb-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surfaceMuted)] px-3 py-2 text-sm text-[var(--color-textPrimary)]">
-                  {firebaseHint ||
-                    'Push cannot send until the live API has a Firebase Admin service account. Add FIREBASE_SERVICE_ACCOUNT_JSON (the full JSON from Firebase Console → Project settings → Service accounts) and restart the server.'}
-                </p>
-              ) : null}
-              <Input
-                id="pushTitle"
-                label="Title"
-                value={pushTitle}
-                onChange={(event) => setPushTitle(event.target.value)}
-                maxLength={80}
-              />
-              <label
-                htmlFor="pushBody"
-                className="mt-4 mb-1 block text-sm font-medium text-[var(--color-textPrimary)]"
-              >
-                Message
-              </label>
-              <textarea
-                id="pushBody"
-                rows={4}
-                maxLength={240}
-                value={pushBody}
-                onChange={(event) => setPushBody(event.target.value)}
-                placeholder="Write the notification body…"
-                className="w-full rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-textPrimary)] outline-none focus:border-[var(--color-primary)]"
-              />
-              <p className="mt-1 text-xs text-[var(--color-textSecondary)]">
-                {pushBody.length}/240
-              </p>
-              <div className="mt-4">
-                <Button
-                  type="button"
-                  disabled={pushBusy || !pushTitle.trim() || !pushBody.trim()}
-                  onClick={sendBroadcast}
-                >
-                  {pushBusy ? 'Sending…' : 'Send push to all'}
-                </Button>
-              </div>
-              {pushResult ? (
-                <p className="mt-3 text-sm text-[var(--color-textSecondary)]">{pushResult}</p>
-              ) : null}
-            </div>
+            <AdminNotifications firebaseReady={firebaseReady} firebaseHint={firebaseHint} />
           ) : null}
 
           {section === 'packages' ? <SubscriptionManagement mode="packages" /> : null}
@@ -464,6 +511,12 @@ const DashboardPage = ({ onLogout }) => {
                   startsAt: formatDate(row.startsAt),
                   expiresAt: formatDate(row.expiresAt),
                 }))}
+                pagination={subPaging}
+                onPageChange={setSubPage}
+                onLimitChange={(n) => {
+                  setSubLimit(n);
+                  setSubPage(1);
+                }}
               />
             </>
           ) : null}
@@ -619,7 +672,18 @@ const DashboardPage = ({ onLogout }) => {
             </p>
             <p>Subscription expiry: {formatDate(detail.subscription?.expiresAt)}</p>
             <p>Matches: {detail.matchCount}</p>
+            <p>Phone: {detail.phone || '—'}</p>
             <p>Account: {detail.accountStatus}</p>
+            {detail.accountStatus === 'deleted' ? (
+              <>
+                <p>Deleted: {formatDate(detail.deletedAt)}</p>
+                <p>Delete reason: {detail.deletionReasonLabel || detail.deletionReason || '—'}</p>
+                <p>Delete note: {detail.deletionNote || '—'}</p>
+              </>
+            ) : null}
+            {detail.accountStatus !== 'deleted' ? (
+              <GrantPackageForm userId={detail.id} onGranted={() => openUser(detail.id)} />
+            ) : null}
             <p>
               Latest face checks:{' '}
               {detail.faceAttempts
